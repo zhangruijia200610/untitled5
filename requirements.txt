@@ -1,0 +1,16 @@
+# 核心依赖（环境已装好的部分保持版本一致即可）
+ultralytics>=8.4.60
+torch>=2.12.0
+opencv-python>=4.9.0
+numpy>=1.26.0
+pyyaml>=6.0
+
+# 鼠标驱动级控制（controller.mode=interception 时需要；另需安装 Interception 内核驱动）
+interception-python>=1.13.6
+pynput>=1.8.0
+pywin32>=306
+
+# 可选：屏幕采集 / 实验管理 / 加速
+# mss>=9.0.1
+# tensorboard>=2.16.0
+# onnxruntime>=1.17.0

@@ -1,0 +1,24 @@
+# ============ 电动车检测数据集配置（YOLO 格式）============
+# 目录结构（YOLO 标准）：
+#   data/ebike/
+#   ├── images/{train,val,test}/   # 图片
+#   └── labels/{train,val,test}/   # 同名 .txt 标注（class cx cy w h，归一化）
+#
+# path 为数据集根目录。这里用绝对路径，避免 Ultralytics 相对路径解析歧义；
+# 换机器时改成你的实际路径即可。
+path: C:/Users/zrj/IdeaProjects/untitled5/data/ebike
+
+train: train/images
+val: valid/images
+test: test/images
+
+# ---- 类别定义（单类别）----
+names:
+  0: e_bike
+
+# 后续若做混合交通场景，可扩展为：
+# names:
+#   0: e_bike
+#   1: bicycle
+#   2: motorcycle
+#   3: pedestrian

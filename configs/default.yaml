@@ -1,0 +1,80 @@
+# ============ 默认配置 ============
+# 所有阈值/路径/源参数集中于此，模块代码不硬编码。
+
+# ---- 检测模型 ----
+model:
+  weights: runs/detect/runs/detect/ebike_yolov8n-3/weights/best.pt   # 自训练 e_bike 检测权重
+  conf: 0.45            # 置信度阈值（显示/选新目标用；已锁定目标低分也继续保持）
+  track_conf: 0.05      # 追踪关联阈值：保留低分框给 ByteTrack 二次匹配，稳住 track_id
+  iou: 0.45             # NMS IoU 阈值
+  imgsz: 640            # 推理输入尺寸（实时性紧张可降到 416）
+  device: ""            # "" 自动选择 / "cpu" / "0"（GPU 编号）
+  classes: null         # null=全部类别；或 [1, 3] 仅看 bicycle/motorcycle
+
+# ---- 视频源 ----
+source:
+  path: 0               # 0=本机摄像头 / 视频文件路径 / rtsp://...
+  loop: false           # 视频文件播放结束后是否循环
+
+# ---- 多目标追踪（阶段二启用）----
+tracker:
+  type: bytetrack
+  config: configs/bytetrack.yaml   # 调优版（加大 track_buffer 等），不写则用 Ultralytics 内置
+  lost_grace: 15        # 目标 ID 消失后保持锁定的帧数，超过才重选（防抖一下就跳车）
+
+# ---- 可视化 ----
+visualizer:
+  show: true            # 是否弹窗显示
+  save: false           # 是否保存为视频
+  output: outputs/result.mp4
+  draw_conf: true       # 框上是否显示置信度
+  draw_fps: true        # 左上角是否显示 FPS
+
+# ---- 轨迹预测（阶段三启用）----9
+predictor:
+  type: kalman          # kalman / lstm
+  enabled: false        # 多步预测（画红色虚线/提前瞄准），暂关
+  smooth: true          # 卡尔曼去抖：对目标中心滤波后再喂鼠标控制
+  smooth_q: 1.0         # 过程噪声：越大越信运动、跟得快
+  smooth_r: 8.0         # 量测噪声：越大越平滑（也越滞后）
+  history_len: 30       # 输入历史点数
+  predict_len: 15       # 预测未来点数（下限；实际取 max(它, fps*predict_seconds)）
+  predict_seconds: 1.0  # 预测未来时长（秒），按视频 fps 换算成帧数
+
+# ---- 鼠标自动控制（Windows）----
+controller:
+  enabled: true         # 是否让鼠标跟随锁定目标车（命令行 --mouse 可临时开启）
+  mode: interception    # absolute=移屏幕位置; relative=SendInput相对位移; interception=驱动级注入(绕过注入过滤,需装驱动)
+  lead_frames: 5        # 速度前馈提前量(帧)：瞄准未来 N 帧位置抵消延迟。0=关；太大会冲到目标前面
+  # -- absolute 模式 --
+  smoothing: 0.25       # 平滑系数 0~1：越大跟得越快、越易抖（调小更稳）
+  # -- relative / interception 模式：PID 控制 + 限速 / 限加速 --
+  # 输入已由卡尔曼去抖（见 predictor.smooth），这里负责平滑稳定地把目标转回画面中心。
+  deadzone: 8           # 目标距画面中心小于此像素就不动（死区防抖，对准后不抖）
+  kp: 0.22              # 比例：主增益，越大跟得越快（太大过冲/震荡）
+  ki: 0.008             # 积分：消除稳态偏差（太大易 windup 震荡，0 则退化为 PD）
+  kd: 0.22              # 微分：抑制过冲、增加阻尼（输入抖时勿过大）
+  integral_limit: 1500  # 积分限幅，防 windup
+  max_step: 60          # 速度上限：单帧最大位移像素（防窜）
+  max_accel: 12         # 加速度上限：单帧输出变化上限（防突变）
+  x_scale: 1.0          # 水平输出缩放
+  y_scale: 0.25         # 垂直输出缩放：上下震荡大就调小（0=完全不动上下）
+  invert_x: false       # 水平方向反向（镜头转反了就改 true）
+  invert_y: false       # 垂直方向反向
+
+# ---- 训练（迁移学习）----
+# scripts/train.py 读取此处为默认值，命令行参数可逐项覆盖。
+train:
+  weights: runs/detect/runs/detect/ebike_yolov8n-3/weights/best.pt  # 在最新训练权重上继续微调；想从头练改回 yolov8n.pt
+  data: configs/ebike.yaml     # 数据集配置
+  epochs: 100                  # 配合早停
+  imgsz: 640                   # 实时性紧张可降到 416
+  batch: 8                     # 依显存调整（16/32），-1 为自动
+  patience: 50                 # 早停轮数
+  device: ""                   # "" 自动 / "cpu" / "0"
+  workers: 2                   # 数据加载线程
+  lr0: 0.01                    # 初始学习率（余弦退火）
+  lrf: 0.01                    # 最终学习率比例
+  project: runs/detect         # 输出根目录
+  name: ebike_yolov8n          # 本次实验名
+  resume: false                # 断点续训

@@ -1,0 +1,9 @@
+# 调优版 ByteTrack（覆盖 Ultralytics 内置默认），目标：少断 ID、扛短暂遮挡/低分帧。
+# 由 configs/default.yaml 的 tracker.config 指向本文件。
+tracker_type: bytetrack
+track_high_thresh: 0.25   # 一阶匹配阈值
+track_low_thresh: 0.05    # 二阶低分匹配阈值：调低，让弱检测也能接回已有轨迹（需 model.track_conf<=此值）
+new_track_thresh: 0.45    # 仅当无匹配且置信≥此值才新建轨迹：抬高以减少噪声框造成的 ID 乱建
+track_buffer: 90          # 丢失轨迹保留帧数：30→90（约 3 秒@30fps），扛更长遮挡不换 ID
+match_thresh: 0.85        # 关联相似度阈值：略放宽，容忍框抖动
+fuse_score: True          # 融合检测分与运动/IoU，稳住弱检测
